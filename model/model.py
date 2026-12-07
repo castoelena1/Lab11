@@ -6,6 +6,9 @@ class Model:
     def __init__(self):
         self.G = nx.Graph()
 
+        self.stazioni = None
+        self.connessioni = None
+
     def build_graph(self, year: int):
         """
         Costruisce il grafo (self.G) delle stazioni considerando solo le tratte
@@ -14,6 +17,13 @@ class Model:
         :param year: anno limite fino al quale selezionare le tratte da includere.
         """
         # TODO
+        self.G.clear()
+
+        self.stazioni = DAO().get_stazioni(year)
+        self.connessioni = DAO().get_connessioni(self.stazioni, year)
+
+        self.G.add_nodes_from(self.stazioni.values())
+        self.G.add_edges_from([(c.s1, c.s2) for c in self.connessioni.values()])
 
     def get_nodes(self):
         """
@@ -21,6 +31,7 @@ class Model:
         :return: lista delle stazioni presenti nel grafo.
         """
         # TODO
+        return list(self.G.nodes)
 
     def get_num_neighbors(self, node):
         """
@@ -29,6 +40,7 @@ class Model:
         :return: numero di vicini diretti del nodo indicato
         """
         # TODO
+        return len(list(self.G.neighbors(node)))
 
     def get_num_connected_components(self):
         """
@@ -36,6 +48,7 @@ class Model:
         :return: numero di componenti connesse
         """
         # TODO
+        return nx.number_connected_components(self.G)
 
     def get_reachable(self, start):
         """
@@ -55,3 +68,32 @@ class Model:
         """
 
         # TODO
+
+        if start not in self.G:
+            return []
+
+        a = self.get_reachable_bfs_tree(start)
+
+        b = self.get_reachable_ricorsivo(start)
+
+        return a
+
+    def get_reachable_bfs_tree(self, start):
+        tree = nx.bfs_tree(self.G, start)
+        nodes = list(tree.nodes)
+        if start in nodes:
+            nodes.remove(start)
+        return nodes
+
+    def get_reachable_ricorsivo(self, start):
+        visited = []
+        self._visit_ricorsivo(start, visited)
+        if start in visited:
+            visited.remove(start)
+        return visited
+
+    def _visit_ricorsivo(self, node, visited):
+        visited.append(node)
+        for neighbor in self.G.neighbors(node):
+            if neighbor not in visited:
+                self._visit_ricorsivo(neighbor, visited)
